@@ -1,0 +1,6 @@
+aiohttp
+aioredis
+prometheus-client
+python-dotenv
+locust
+pytest

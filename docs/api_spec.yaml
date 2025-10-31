@@ -1,0 +1,117 @@
+openapi: 3.0.3
+info:
+  title: Distributed Sync System API
+  description: API untuk layanan Distributed Lock, Queue, dan Cache.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8001
+    description: Server Node 1
+  - url: http://localhost:8002
+    description: Server Node 2
+
+paths:
+  /api/lock/acquire:
+    post:
+      summary: Meminta untuk mendapatkan sebuah lock
+      tags:
+        - LockManager
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LockRequest'
+      responses:
+        '200':
+          description: Permintaan lock berhasil diajukan ke klaster
+        '400':
+          description: Bad Request (misal: bukan leader, atau parameter kurang)
+        '503':
+          description: Service Unavailable (klaster tidak dapat mencapai kuorum)
+
+  /api/lock/release:
+    post:
+      summary: Meminta untuk melepaskan sebuah lock
+      tags:
+        - LockManager
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LockRequest'
+      responses:
+        '200':
+          description: Permintaan release berhasil diajukan
+
+  /api/queue/produce:
+    post:
+      summary: Mengirim sebuah pesan ke antrian
+      tags:
+        - QueueSystem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProduceRequest'
+      responses:
+        '200':
+          description: Pesan berhasil dimasukkan ke antrian
+
+  /api/queue/consume/{queue_name}:
+    get:
+      summary: Mengambil sebuah pesan dari antrian
+      tags:
+        - QueueSystem
+      parameters:
+        - name: queue_name
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Nama antrian (biasanya sama dengan node_id)
+      responses:
+        '200':
+          description: Pesan berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '204':
+          description: No Content (antrian kosong)
+
+components:
+  schemas:
+    LockRequest:
+      type: object
+      properties:
+        resource:
+          type: string
+          example: "dokumen_penting_123"
+        client_id:
+          type: string
+          example: "user_session_abc"
+      required:
+        - resource
+        - client_id
+
+    ProduceRequest:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Kunci untuk routing dengan consistent hashing
+          example: "user_id_456"
+        message:
+          type: object
+          example: { "task": "process_payment", "amount": 50000 }
+      required:
+        - key
+        - message
+
+    Message:
+      type: object
+      properties:
+        message:
+          type: object
